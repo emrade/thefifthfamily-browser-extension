@@ -144,6 +144,7 @@ const DEFAULT_BUY_TARGETS_STATUS: BuyTargetsStatus = {
   nextCheckAt: null,
   pausedMessage: null,
   pausedAt: null,
+  waitingFor: null,
 };
 
 // Off by default, same convention as every other auto feature.

@@ -180,6 +180,7 @@ function Switches({ config, status, now }: { config: BuyTargetsConfig; status: B
           {config.enabled && status.nextCheckAt ? ` · next ${new Date(status.nextCheckAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}` : ''}
         </span>
       </div>
+      {config.enabled && !status.pausedMessage && status.waitingFor && <p class="db-muted">{status.waitingFor}</p>}
       {checkError && <p class="db-warn">{checkError}</p>}
     </>
   );

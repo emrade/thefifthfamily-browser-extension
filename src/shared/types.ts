@@ -2122,6 +2122,10 @@ export interface BuyTargetsStatus {
   nextCheckAt: number | null;
   pausedMessage: string | null;
   pausedAt: number | null;
+  /** Why the last check did nothing and will try again (travelling, in jail
+   *  or hospital, no answer from the game); null when it ran normally.
+   *  Absent in status saved before 0.70.1. */
+  waitingFor?: string | null;
 }
 
 export type BuyTargetEventKind =

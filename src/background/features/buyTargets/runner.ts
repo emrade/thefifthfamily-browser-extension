@@ -16,7 +16,7 @@ import { isNetworkFailure, isRequestTimeout, loggedFetch } from '@/shared/reques
 import { recordParseFailure, recordParseSuccess } from '@/shared/featureHealth';
 import { money, parseBought, parseCancelled, parseItemPage, parseMyMarket, parsePlaced, planOrder, type ItemPage, type MarketListing, type MyMarket } from '@/shared/buyTargets';
 import type { BuyTarget, BuyTargetEvent, BuyTargetPhase, BuyTargetState, BuyTargetsConfig, BuyTargetsStatus } from '@/shared/types';
-import { SystemicActionError, depositCashOnHand, fetchLiveStatus, holdCashOnHand, postAction, sleep, withdrawCash } from '../../gameAction';
+import { SystemicActionError, blockedRecheckAt, depositCashOnHand, fetchLiveStatus, holdCashOnHand, postAction, sleep, withdrawCash, type LiveStatus } from '../../gameAction';
 import { runQueued } from '../../automationQueue';
 
 /**
@@ -94,8 +94,7 @@ async function logEvent(e: Omit<BuyTargetEvent, 'id' | 'at' | 'qty' | 'price' | 
 
 // ------------------------------------------------------------------ scheduling
 
-function scheduleNext(): number {
-  const at = Date.now() + BUY_TARGETS_INTERVAL_MS + Math.round(Math.random() * BUY_TARGETS_JITTER_MS);
+function scheduleNext(at = Date.now() + BUY_TARGETS_INTERVAL_MS + Math.round(Math.random() * BUY_TARGETS_JITTER_MS)): number {
   chrome.alarms.create(ALARM_NAMES.BUY_TARGETS, { when: at });
   return at;
 }
@@ -118,6 +117,7 @@ async function pause(message: string): Promise<void> {
   await updateStatus((s) => {
     s.pausedMessage = message;
     s.pausedAt = Date.now();
+    s.waitingFor = null;
     s.nextCheckAt = null;
   });
   await chrome.alarms.clear(ALARM_NAMES.BUY_TARGETS);
@@ -175,11 +175,19 @@ const readGap = () => sleep(BUY_TARGETS_READ_GAP_MIN_MS + Math.random() * (BUY_T
 
 // -------------------------------------------------------------------- actions
 
+/** The market's own refusal while away, e.g. "You can't use the market while
+ *  travelling!" (real, 2026-11-29). `postAction`'s shared check only knows
+ *  "You can't do that while ...", so this one is matched here. */
+const AWAY_REFUSAL = /can't [^!.]{0,40}\bwhile (?:travell?ing|jailed|in jail|hospitali[sz]ed|in (?:the )?hospital)/i;
+
 /** `postAction`, with this feature's reading of its failures. */
 async function act(params: Record<string, string | number>, what: string): Promise<any> {
   try {
-    return await postAction(ACT, params);
+    const resp = await postAction(ACT, params);
+    if (resp?.ok === false && AWAY_REFUSAL.test(errorText(resp))) throw new WaitError(`the game said "${errorText(resp)}"`);
+    return resp;
   } catch (err) {
+    if (err instanceof WaitError) throw err;
     if (isNetworkFailure(err)) throw new WaitError(`no answer from the game while ${what}`);
     if (err instanceof SystemicActionError && err.kind === 'status-blocked') throw new WaitError(err.message);
     if (err instanceof SystemicActionError && err.kind !== 'repeated-rejection') recordParseFailure(HEALTH_KEY);
@@ -310,6 +318,17 @@ async function buyListing(target: BuyTarget, listing: MarketListing, qty: number
 }
 
 /** Cash on hand right now, from the same stats read other features use. */
+/** Fresh travel / jail / hospital state; null when it can't be read (the
+ *  check then goes ahead, and a refusal is still caught in `act`). */
+async function readLiveStatus(): Promise<LiveStatus | null> {
+  try {
+    return await fetchLiveStatus();
+  } catch (err) {
+    if (isNetworkFailure(err) || isRequestTimeout(err)) return null;
+    throw err;
+  }
+}
+
 async function readLiveCash(): Promise<number> {
   let live;
   try {
@@ -555,9 +574,20 @@ async function runCheckOnce(): Promise<void> {
   // switch off), and forget the rest.
   const removed = Object.values(status.states).filter((s) => !targetIds.has(s.itemId));
   const toManage = config.enabled ? config.targets.filter((t) => t.active) : [];
+  let waitingFor: string | null = null;
+  let recheckAt: number | null = null;
 
   try {
-    if (removed.length > 0 || toManage.length > 0) {
+    // Travelling, in jail or in hospital: the market refuses everything, so
+    // send it nothing and look again when that's over (or within one
+    // interval, in case it ends early). Not a stop: targets set while away
+    // are handled on the first check after.
+    const live = removed.length > 0 || toManage.length > 0 ? await readLiveStatus() : null;
+    const away = !live ? null : live.travelling ? 'travelling' : live.jailed ? 'in jail' : live.hospitalized ? 'in hospital' : null;
+    if (live && away) {
+      waitingFor = `You're ${away}: the market can't be used until you're back.`;
+      recheckAt = blockedRecheckAt(live, BUY_TARGETS_INTERVAL_MS);
+    } else if (removed.length > 0 || toManage.length > 0) {
       const mine = await readMine();
       for (const s of removed) {
         if (s.orderId !== null && mine.orders.some((o) => o.id === s.orderId)) {
@@ -603,10 +633,17 @@ async function runCheckOnce(): Promise<void> {
       return;
     }
     console.warn(LOG_PREFIX, 'buy targets check will retry:', err.message);
+    waitingFor = `Trying again at the next check: ${err.message}.`;
   }
 
-  if ((await storage.getBuyTargetsConfig()).enabled) {
-    const at = scheduleNext();
+  await updateStatus((st) => {
+    st.waitingFor = waitingFor;
+  });
+  // A removed target's order still needs cancelling after the trip, even
+  // with the switch off.
+  const removalWaiting = recheckAt !== null && removed.length > 0;
+  if ((await storage.getBuyTargetsConfig()).enabled || removalWaiting) {
+    const at = scheduleNext(recheckAt ?? undefined);
     await updateStatus((st) => {
       st.nextCheckAt = at;
     });

@@ -78,6 +78,9 @@ let status: BuyTargetsStatus | null = null;
 let draft: { itemId: number; wanted: string; max: string } | null = null;
 let confirmingRemove = false;
 let scheduled = false;
+/** A mouse or finger is down inside the card: a rebuild now would replace
+ * the button between press and release, and the browser would drop the click. */
+let pressing = false;
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
@@ -205,7 +208,11 @@ function cardHtml(item: ItemPage): string {
     }</p>` +
     `<div class="ff-bt-actions"><button type="button" class="ff-bt-btn" data-ff-bt-act="save">${t ? 'Update target' : 'Set target'}</button>${removeHtml}</div>` +
     `<label class="ff-bt-switch"><span>${
-      enabled ? 'Buy Targets is on: checks every 5 minutes.' : 'Buy Targets is off: nothing is placed until you turn it on.'
+      !enabled
+        ? 'Buy Targets is off: nothing is placed until you turn it on.'
+        : status?.waitingFor
+          ? `Buy Targets is on. ${esc(status.waitingFor)}`
+          : 'Buy Targets is on: checks every 5 minutes.'
     }</span><input type="checkbox" data-ff-bt-act="master" ${enabled ? 'checked' : ''}></label>`
   );
 }
@@ -236,7 +243,10 @@ function renderCard(): void {
   }
 
   // Don't rebuild under the player's fingers: what's typed is kept in
-  // `draft`, and the rebuild waits until they leave the field.
+  // `draft`, and the rebuild waits until they leave the field. Nor mid-click:
+  // pressing a button takes focus out of a field, and rebuilding then
+  // swallowed the first click on Set target.
+  if (pressing) return;
   if (card.contains(document.activeElement) && (document.activeElement as HTMLElement).tagName === 'INPUT') return;
   const html = cardHtml(item);
   if (card.dataset.html !== html) {
@@ -374,6 +384,26 @@ export function initItemMarketBuyTargets(): void {
   document.addEventListener('focusout', (e) => {
     if ((e.target as HTMLElement | null)?.closest?.(`#${CARD_ID}`)) setTimeout(schedule, 0);
   });
+
+  // Hold rebuilds while pressing inside the card; let them through once the
+  // click has been handled (click fires right after the release, before this
+  // timeout).
+  document.addEventListener(
+    'pointerdown',
+    (e) => {
+      if ((e.target as HTMLElement | null)?.closest?.(`#${CARD_ID}`)) pressing = true;
+    },
+    true,
+  );
+  const release = () => {
+    if (!pressing) return;
+    setTimeout(() => {
+      pressing = false;
+      schedule();
+    }, 0);
+  };
+  window.addEventListener('pointerup', release, true);
+  window.addEventListener('pointercancel', release, true);
 
   const start = () => new MutationObserver(() => schedule()).observe(document.body, { childList: true, subtree: true });
   if (document.body) start();

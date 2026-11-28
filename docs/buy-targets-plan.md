@@ -97,7 +97,13 @@ listings appear and how long they last.
 - Not enough in the bank for an order is an ordinary wait, not a pause.
 - A cancel whose reply doesn't say the money went to the bank (bank cap) is
   followed by a deposit once the new order has taken its money back out.
-- Jailed / hospitalised / travelling, or no answer: try again next interval.
+- Travelling, in jail or in hospital: each check reads the live status first
+  and sends the market nothing; it looks again when that ends (or within one
+  interval). Not a stop: targets set while away are handled on the first check
+  after. If the market refuses anyway ("You can't use the market while
+  travelling!", real 2026-11-29, which `postAction`'s shared "can't do that
+  while" check doesn't match), that's a wait too. No answer: try again next
+  interval. The Dashboard and the card say why it's waiting.
 
 ## What happens to orders
 
@@ -119,5 +125,5 @@ listings appear and how long they last.
 ## Not settled yet
 
 - Who wins a tie at the same price (treated as outbid).
-- Whether market actions are refused while jailed / travelling (handled as a
-  wait if the game says so).
+- Whether market actions are refused while jailed or in hospital (travelling is:
+  "You can't use the market while travelling!"). Both are skipped anyway.
