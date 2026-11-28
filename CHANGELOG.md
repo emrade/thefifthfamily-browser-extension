@@ -9,6 +9,23 @@ rather than in a separate `chore: bump version` commit).
 To keep this current: add a new `## [x.y.z] - YYYY-MM-DD` section at the top
 whenever a version is bumped for release, listing what actually shipped.
 
+## [0.70.1] - 2026-11-29
+
+### Fixed
+- **Buy Targets stopped while you were travelling.** The market refuses orders
+  mid-trip ("You can't use the market while travelling!"), and that wording
+  wasn't recognised, so the first check stopped the whole feature and it stayed
+  off after you landed. Each check now reads whether you're travelling, in jail
+  or in hospital first and sends the market nothing until you're back; the next
+  check is timed for your landing (or within 5 minutes). Targets set mid-trip
+  are handled on the first check after. If the market refuses for that reason
+  anyway, it's a wait, not a stop. The Dashboard and the item card say why it's
+  waiting.
+- **Set target needed two clicks.** Clicking the button straight after typing
+  in a field redrew the card between press and release, so the browser dropped
+  the click and the card went back to its intro text. The card now waits for
+  the click to finish before redrawing, so one click saves.
+
 ## [0.70.0] - 2026-11-28
 
 ### Added
