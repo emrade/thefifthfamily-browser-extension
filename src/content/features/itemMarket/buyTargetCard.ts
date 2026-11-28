@@ -58,7 +58,7 @@ ${BRAND_BADGE_CSS}
 #${CARD_ID} .ff-bt-btn, #${MINE_ID} .ff-bt-btn {
   flex: 1 1 auto; min-height: 40px; padding: 6px 12px; border-radius: 10px; cursor: pointer;
   border: 1px solid rgba(201,168,76,.45); background: rgba(201,168,76,.12); color: #e8cf8d;
-  font: 800 .72rem/1.2 inherit; letter-spacing: .3px;
+  font-family: inherit; font-weight: 800; font-size: .72rem; line-height: 1.2; letter-spacing: .3px;
 }
 #${CARD_ID} .ff-bt-btn:disabled { opacity: .45; cursor: default; }
 #${CARD_ID} .ff-bt-btn--quiet { background: transparent; border-color: rgba(255,255,255,.14); color: #ddd6c2; }

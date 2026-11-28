@@ -117,7 +117,12 @@ function Switches({ config, status, now }: { config: BuyTargetsConfig; status: B
   async function toggleEnabled() {
     const enabling = !config.enabled;
     await storage.setBuyTargetsConfig({ ...config, enabled: enabling });
-    if (enabling && status.pausedMessage) await storage.setBuyTargetsStatus({ ...status, pausedMessage: null, pausedAt: null });
+    // Clear the stop note on the stored status, not this page's copy, so a
+    // check that wrote since can't be rolled back.
+    if (enabling && status.pausedMessage) {
+      const fresh = await storage.getBuyTargetsStatus();
+      await storage.setBuyTargetsStatus({ ...fresh, pausedMessage: null, pausedAt: null });
+    }
   }
 
   async function checkNow() {
