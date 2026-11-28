@@ -9,6 +9,40 @@ rather than in a separate `chore: bump version` commit).
 To keep this current: add a new `## [x.y.z] - YYYY-MM-DD` section at the top
 whenever a version is bumped for release, listing what actually shipped.
 
+## [0.70.0] - 2026-11-28
+
+### Added
+- **Buy Targets (Item Market).** Set how many of a consumable you want and the
+  most you'll pay each, and the extension keeps one buy order for it at the top
+  of the order book until you have them. Every 5 minutes it raises your order to
+  $1 above the top order when you're outbid (never above your max), lowers it
+  when the orders above you clear and that saves at least 5% (adjustable per
+  item), re-places it when it expires after 7 days, and stops at your quantity.
+  Orders are paid from the bank, and the game's own rules apply: no order under
+  half the 7-day price. Most cheap trades in an item's recent sales are sellers
+  filling buy orders (they pay no tax that way), which is why it works through
+  orders rather than waiting for cheap listings.
+  - Set targets on a consumable's market page (a card under Buy / Sell) and
+    see them all on the My Market tab.
+  - Dashboard → Automations → Buy Targets: the switches, every target with its
+    order, units and spend over a chosen period, average paid against the 7-day
+    price, money held in orders, cheap listings seen, and the full log.
+  - Optional listing buyer (its own switch): buys listings at or below your max,
+    withdrawing exactly the cost just before and putting it back if the buy
+    fails. Cheap listings are recorded either way.
+  - **Off by default** (both switches). Pausing a target or switching off leaves
+    its order in the game as it is; removing a target cancels its order.
+  - Stops itself and tells you why on anything unexpected: an unrecognised
+    page or reply, an order changed or cancelled outside it, or "Not enough
+    cash" twice on one listing (it tops up and retries once first, like Pet
+    Couriers and Crimes Auto). Notifications when it stops, when a target is
+    reached, and when the top order goes above your max.
+
+### Changed
+- Features that put cash on hand to spend it now take turns: Pet Couriers and
+  the listing buyer can't spend or bank each other's withdrawals. A courier run
+  may wait a moment for a listing buy to finish; nothing it sends has changed.
+
 ## [0.69.2] - 2026-11-21
 
 ### Fixed
