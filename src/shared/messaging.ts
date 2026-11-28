@@ -195,6 +195,10 @@ export type ExtensionMessage =
   // check right now, even when it's off (collects only if it's due), and returns the fresh
   // `RealEstateAutoStatus`.
   | { type: 'real-estate-auto-check-requested' }
+  // Buy Targets' "Check Now" (Dashboard): runs a check right now and returns
+  // the fresh `BuyTargetsStatus`. With the switch off it only cancels the
+  // orders of removed targets.
+  | { type: 'buy-targets-check-requested' }
   // Sent from the in-page Street Racing overlay on mount/refresh — same
   // "live fetch+parse only background can do" exception as
   // 'career-catalog-requested'. Returns a fresh `RaceCatalog` (car, weather,

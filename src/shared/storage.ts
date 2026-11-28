@@ -22,6 +22,8 @@ import type {
   CourierRunSummary,
   CourierWatchState,
   CrimesAutoConfig,
+  BuyTargetsConfig,
+  BuyTargetsStatus,
   GoldRunConfig,
   GoldRunOdds,
   GoldRunState,
@@ -127,6 +129,21 @@ const DEFAULT_COURIER_AUTO_CONFIG: CourierAutoConfig = {
   watchEnabled: false,
   autoDispatchEnabled: false,
   autoOffloadEnabled: false,
+};
+
+// Both switches off by default, same convention as every other auto feature.
+const DEFAULT_BUY_TARGETS_CONFIG: BuyTargetsConfig = {
+  enabled: false,
+  listingBuyerEnabled: false,
+  targets: [],
+};
+
+const DEFAULT_BUY_TARGETS_STATUS: BuyTargetsStatus = {
+  states: {},
+  lastCycleAt: null,
+  nextCheckAt: null,
+  pausedMessage: null,
+  pausedAt: null,
 };
 
 // Off by default, same convention as every other auto feature.
@@ -488,6 +505,13 @@ export const storage = {
 
   getGoldRunOdds: () => get<GoldRunOdds>(STORAGE_KEYS.GOLD_RUN_ODDS, {}),
   setGoldRunOdds: (v: GoldRunOdds) => set(STORAGE_KEYS.GOLD_RUN_ODDS, v),
+
+  // Buy Targets: the config is written by the item-page card and the
+  // Dashboard (the player); the status only by the background runner.
+  getBuyTargetsConfig: async (): Promise<BuyTargetsConfig> => ({ ...DEFAULT_BUY_TARGETS_CONFIG, ...(await get<Partial<BuyTargetsConfig>>(STORAGE_KEYS.BUY_TARGETS_CONFIG, {})) }),
+  setBuyTargetsConfig: (v: BuyTargetsConfig) => set(STORAGE_KEYS.BUY_TARGETS_CONFIG, v),
+  getBuyTargetsStatus: async (): Promise<BuyTargetsStatus> => ({ ...DEFAULT_BUY_TARGETS_STATUS, ...(await get<Partial<BuyTargetsStatus>>(STORAGE_KEYS.BUY_TARGETS_STATUS, {})) }),
+  setBuyTargetsStatus: (v: BuyTargetsStatus) => set(STORAGE_KEYS.BUY_TARGETS_STATUS, v),
 
   clearAll: () => chrome.storage.local.remove(Object.values(STORAGE_KEYS)),
 };

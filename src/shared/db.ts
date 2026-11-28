@@ -1,5 +1,5 @@
 import Dexie, { type EntityTable } from 'dexie';
-import type { District, DistrictVisit, PetRosterEntry, StockPricePoint, StockRumorRecord } from './types';
+import type { BuyTargetEvent, BuyTargetListingSighting, District, DistrictVisit, PetRosterEntry, StockPricePoint, StockRumorRecord } from './types';
 import type { SiAnalyticsDay, SiAttemptRecord, SiCardRecord } from './streetIntelAnalytics';
 import type { EndpointProfile, RequestLogEntry } from './requestLog/types';
 
@@ -19,6 +19,8 @@ const db = new Dexie('FifthFamilyTradeAssistant') as Dexie & {
   siCards: EntityTable<SiCardRecord, 'id'>;
   siAttempts: EntityTable<SiAttemptRecord, 'id'>;
   siDays: EntityTable<SiAnalyticsDay, 'day'>;
+  buyTargetEvents: EntityTable<BuyTargetEvent, 'id'>;
+  buyTargetListings: EntityTable<BuyTargetListingSighting, 'listingId'>;
 };
 
 db.version(1).stores({
@@ -107,6 +109,14 @@ db.version(8).stores({
   siDays: 'day',
 });
 
+// Buy Targets (see background/features/buyTargets): everything it did, and
+// every listing it saw at or below a target's max. The player's own buying
+// history, so `clearAllData` below clears it with the rest.
+db.version(9).stores({
+  buyTargetEvents: '++id, at, itemId',
+  buyTargetListings: 'listingId, itemId, firstSeenAt',
+});
+
 /** Wipes the derived, player-facing tables — everything behind the numbers shown in
  * the popup. `districts` is included; `ensureSeedData()` re-seeds it automatically
  * the next time the background worker wakes, since it just checks `count() === 0`.
@@ -119,8 +129,8 @@ db.version(8).stores({
  * not silently destroy months of capture that exists to diagnose the game — so
  * `clearRequestLog()` is the only thing that empties it. */
 export async function clearAllData(): Promise<void> {
-  await db.transaction('rw', [db.districts, db.districtVisits], async () => {
-    await Promise.all([db.districts.clear(), db.districtVisits.clear()]);
+  await db.transaction('rw', [db.districts, db.districtVisits, db.buyTargetEvents, db.buyTargetListings], async () => {
+    await Promise.all([db.districts.clear(), db.districtVisits.clear(), db.buyTargetEvents.clear(), db.buyTargetListings.clear()]);
   });
 }
 

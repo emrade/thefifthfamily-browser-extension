@@ -70,6 +70,8 @@ export const STORAGE_KEYS = {
   STAT_SRC_CAREERS: 'ff_stat_src_careers',
   STAT_PET_MEMORY: 'ff_stat_pet_memory',
   PET_SCAN_STATE: 'ff_pet_scan_state',
+  BUY_TARGETS_CONFIG: 'ff_buy_targets_config',
+  BUY_TARGETS_STATUS: 'ff_buy_targets_status',
 } as const;
 
 // Storage keys and alarm names left behind by the removed Arena Auto-Attack
@@ -100,6 +102,7 @@ export const ALARM_NAMES = {
   REAL_ESTATE_AUTO: 'ff-real-estate-auto',
   GOLD_RUN_PAUSE_EXPIRY: 'ff-gold-run-pause-expiry',
   AUTOMATION_CATCH_UP: 'ff-automation-catch-up',
+  BUY_TARGETS: 'ff-buy-targets',
 } as const;
 
 // --- Request log retention ---------------------------------------------------
@@ -584,3 +587,17 @@ export const GOLD_RUN_ATTACK_TO_LIST_MS: [number, number] = [1_500, 4_000];
 export const GOLD_RUN_LIST_TO_RECON_MS: [number, number] = [2_000, 4_000];
 export const GOLD_RUN_SKIP_TO_RECON_MS: [number, number] = [3_000, 6_000];
 export const GOLD_RUN_PAGE_GAP_MS: [number, number] = [1_500, 3_000];
+
+// --- Buy Targets (docs/buy-targets-plan.md) ------------------------------------
+//
+// The player's choice (2026-11-28): check each watched item every 5 minutes.
+// A small random extra keeps checks from landing on the exact same second.
+export const BUY_TARGETS_INTERVAL_MS = 5 * 60_000;
+export const BUY_TARGETS_JITTER_MS = 30_000;
+// After a settings change, check soon instead of waiting out the interval.
+export const BUY_TARGETS_IMMEDIATE_CHECK_DELAY_MS = 5_000;
+// Default drop threshold: only lower a top order when it saves at least 5%.
+export const BUY_TARGETS_DEFAULT_DROP_PCT = 5;
+// Pause between the page reads of one check, like someone moving between items.
+export const BUY_TARGETS_READ_GAP_MIN_MS = 1_200;
+export const BUY_TARGETS_READ_GAP_MAX_MS = 3_000;

@@ -34,6 +34,7 @@ const COURIERS: Place = ['money', 'Pet Couriers'];
 const REAL_ESTATE: Place = ['money', 'Real Estate'];
 const STOCKS: Place = ['money', 'Stock Market'];
 const INVENTORY: Place = ['money', 'Inventory'];
+const ITEM_MARKET: Place = ['money', 'Item Market'];
 const GARAGE: Place = ['money', 'Garage'];
 const RACING: Place = ['money', 'Street Racing'];
 const FORGE: Place = ['money', 'Forge'];
@@ -59,6 +60,7 @@ const PAGE_FEATURE_PLACES: Record<PageFeatureId, Place> = {
   streetRacingOverlay: RACING,
   inventoryQuickSell: INVENTORY,
   inventoryAutoSell: INVENTORY,
+  itemMarketBuyTargets: ITEM_MARKET,
   stockMarketStatus: STOCKS,
   achievementChip: ACHIEVEMENTS,
   forgeAdvisor: FORGE,
@@ -91,6 +93,9 @@ const NOTIFICATION_PLACES: Record<NotificationId, Place> = {
   realEstateVaultFull: REAL_ESTATE,
   realEstateAutoStopped: REAL_ESTATE,
   archiveExportReminder: ALERTS,
+  buyTargetsStopped: ITEM_MARKET,
+  buyTargetReached: ITEM_MARKET,
+  buyTargetPricedOut: ITEM_MARKET,
 };
 
 /** Page features come before notifications within a group, then registry order. */

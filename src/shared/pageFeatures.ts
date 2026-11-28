@@ -93,6 +93,12 @@ export const PAGE_FEATURE_DEFINITIONS = [
       'On the Inventory page, flags Crime Req items you have no locked copy of (with a button to lock one of each), and quick-sells every item matching criteria you pick (rarity, slot, upgrade level, price cap, never-sell names) one after another, after a preview and confirm. Keeps one copy of every Crime Req item. Nothing runs until you press Confirm.',
   },
   {
+    id: 'itemMarketBuyTargets',
+    label: 'Item Market Buy Targets',
+    description:
+      'On a consumable’s Item Market page, a card to set how many you want and the most you’ll pay each, with the top buy order, 7-day price and cheapest listing; a Buy targets list on My Market. Buying itself is Buy Targets on the Dashboard, off until you turn it on.',
+  },
+  {
     id: 'stockMarketStatus',
     label: 'Stock Market Tracker',
     description:

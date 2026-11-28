@@ -9,6 +9,7 @@ import { AutomationsSection } from './sections/Automations';
 import { ArenaSection } from './sections/Arena';
 import { CombatStatsSection } from './sections/CombatStats';
 import { CareerAutoSection } from './sections/CareerAuto';
+import { BuyTargetsSection } from './sections/BuyTargets';
 import { LiveStats } from '../popup/views/LiveStats';
 import { HealthAlert } from '../popup/views/HealthAlert';
 import { ExportDueBanner } from '../popup/views/ExportDueBanner';
@@ -47,6 +48,7 @@ const MENU: MenuItem[] = [
   { id: 'automations/career-auto', label: 'Career Auto', sub: true },
   { id: 'automations/crimes-auto', label: 'Crimes Auto', sub: true },
   { id: 'automations/real-estate-auto', label: 'Real Estate Auto-Collect', sub: true },
+  { id: 'automations/buy-targets', label: 'Buy Targets', sub: true },
   { id: 'combat-stats', label: 'Combat Stats' },
   { id: 'arena', label: 'Arena' },
   { id: 'fight-club', label: 'Fight Club' },
@@ -57,7 +59,7 @@ const MENU: MenuItem[] = [
 /** Sections with wide tables: they use the whole window instead of the
  *  reading-width cap the other pages keep (Career Auto's Advisor tab; its
  *  Auto-Run tab keeps its own narrow column). */
-const WIDE_SECTIONS = new Set<DashboardSection>(['automations/career-auto']);
+const WIDE_SECTIONS = new Set<DashboardSection>(['automations/career-auto', 'automations/buy-targets']);
 
 function sectionFromHash(): DashboardSection {
   // The Career Advisor was briefly its own page (unreleased); it's now
@@ -111,6 +113,8 @@ function Content({ section }: { section: DashboardSection }) {
       return <Narrow><CrimesAutoHome /></Narrow>;
     case 'automations/real-estate-auto':
       return <Narrow><RealEstateAutoHome /></Narrow>;
+    case 'automations/buy-targets':
+      return <BuyTargetsSection />;
     case 'combat-stats':
       return <CombatStatsSection />;
     case 'arena':

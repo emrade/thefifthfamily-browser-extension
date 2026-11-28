@@ -84,6 +84,21 @@ export const NOTIFICATION_DEFINITIONS = [
       'Notify when property vaults earning at least a tenth of your hourly income are full and the rest is going to waste. Once per collection; checks the live vaults first, so a collection on another device cancels it.',
   },
   {
+    id: 'buyTargetsStopped',
+    label: 'Buy Targets Stopped',
+    description: 'Notify when Buy Targets switches itself off after something unexpected (an unrecognised reply, or an order changed outside it).',
+  },
+  {
+    id: 'buyTargetReached',
+    label: 'Buy Target Reached',
+    description: 'Notify when a buy target has everything you wanted, with what it cost in total.',
+  },
+  {
+    id: 'buyTargetPricedOut',
+    label: 'Buy Target Priced Out',
+    description: 'Notify when the top buy order for a target goes above your max (once, until it’s back on top).',
+  },
+  {
     id: 'archiveExportReminder',
     label: 'HTTP Archive Export Reminder',
     description:

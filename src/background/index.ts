@@ -19,6 +19,7 @@ import { getStreetIntelAnalytics, initStreetIntelAnalytics, observeStreetIntelTr
 import { observeStreetIntelPlayerMods } from './features/streetIntel/playerMods';
 import { fetchCareerCatalog, handleAlarm as handleCareerAutoAlarm, init as initCareerAuto, keepRunningAfterGoals, refreshCareerAdvisor, runCheckNow as runCareerAutoCheckNow } from './features/careerAuto';
 import { handleAlarm as handleCrimesAutoAlarm, init as initCrimesAuto, runCheckNow as runCrimesAutoCheckNow } from './features/crimesAuto';
+import { handleAlarm as handleBuyTargetsAlarm, init as initBuyTargets, runCheck as runBuyTargetsCheck } from './features/buyTargets';
 import { fetchCatalog as fetchStreetRacingCatalog, runRace as runStreetRace } from './features/streetRacing';
 import {
   buyVehicle as buyGarageVehicle,
@@ -135,6 +136,10 @@ observeRecords(observeStreetIntelPlayerMods);
 // Same idea, for the Crime Alley auto-runner — see
 // features/crimesAuto/index.ts's init.
 initCrimesAuto();
+
+// Buy Targets (Item Market): re-arms its check if on, and reacts to target
+// changes — see features/buyTargets.
+initBuyTargets();
 
 // The Halloween Fury Catcher was removed (2026-11-03): clear what it left
 // behind in a long-installed profile.
@@ -318,6 +323,11 @@ chrome.runtime.onMessage.addListener((msg: ExtensionMessage, sender) => {
     return runCrimesAutoCheckNow();
   }
 
+  // Buy Targets' "Check Now" on the Dashboard.
+  if (msg.type === 'buy-targets-check-requested') {
+    return runBuyTargetsCheck();
+  }
+
   // Sent by the Real Estate Auto-Collect popup tab's "Check Now".
   if (msg.type === 'real-estate-auto-check-requested') {
     return runRealEstateAutoCheckNow();
@@ -494,6 +504,7 @@ chrome.alarms.onAlarm.addListener((alarm) => {
   handleDestPollAlarm(alarm).catch((err) => console.error(LOG_PREFIX, 'handleDestPollAlarm failed', err));
   handleCourierReturnAlarm(alarm).catch((err) => console.error(LOG_PREFIX, 'handleCourierReturnAlarm failed', err));
   handleCrimesAutoAlarm(alarm).catch((err) => console.error(LOG_PREFIX, 'handleCrimesAutoAlarm failed', err));
+  handleBuyTargetsAlarm(alarm).catch((err) => console.error(LOG_PREFIX, 'handleBuyTargetsAlarm failed', err));
   handleArenaAlarm(alarm).catch((err) => console.error(LOG_PREFIX, 'handleArenaAlarm failed', err));
   handleRealEstateVaultAlarm(alarm).catch((err) => console.error(LOG_PREFIX, 'handleRealEstateVaultAlarm failed', err));
   handleRealEstateAutoAlarm(alarm).catch((err) => console.error(LOG_PREFIX, 'handleRealEstateAutoAlarm failed', err));

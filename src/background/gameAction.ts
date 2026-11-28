@@ -371,25 +371,37 @@ export function blockedRecheckAt(status: Pick<LiveStatus, 'jailSeconds' | 'hospi
   return status ? Math.min(statusReleaseAt(status), poll) : poll;
 }
 
+/** The newest hold, queued or running; null when none. Each hold waits for
+ *  the one before it, so this settling means every hold has. */
 let cashHold: Promise<void> | null = null;
 
 /**
  * Keeps every `depositCashOnHand` waiting until `work` settles, for a run
  * that puts cash on hand to spend it (Pet Courier: collect, withdraw for
- * cargo, launch). On 2026-10-19 23:43 UTC Street Racing's post-race deposit
- * landed 70 ms before a courier launch and banked $4.35M of the $8.6M just
- * withdrawn for cargo, so only 5 of 13 couriers went. Only one hold at a
- * time: Pet Courier's runs are already one at a time.
+ * cargo, launch; Buy Targets: withdraw, buy a listing). On 2026-10-19 23:43
+ * UTC Street Racing's post-race deposit landed 70 ms before a courier launch
+ * and banked $4.35M of the $8.6M just withdrawn for cargo, so only 5 of 13
+ * couriers went.
+ *
+ * One hold at a time: a second waits for the first to finish. Pet Courier
+ * withdraws only the shortfall over the cash it finds on hand, so two holders
+ * at once could spend each other's withdrawals (on 2026-11-27 23:55 UTC a
+ * hand-made $1M listing buy failed "Not enough cash" ten seconds after a
+ * background withdrawal of $2.1M had been spent). `work` must not call
+ * `depositCashOnHand` itself (it would wait for its own hold).
  */
 export async function holdCashOnHand<T>(work: () => Promise<T>): Promise<T> {
+  const before = cashHold;
   let release!: () => void;
   const hold = new Promise<void>((resolve) => (release = resolve));
-  cashHold = hold;
+  const queued = (before ?? Promise.resolve()).then(() => hold);
+  cashHold = queued;
   try {
+    if (before) await before;
     return await work();
   } finally {
-    if (cashHold === hold) cashHold = null;
     release();
+    if (cashHold === queued) cashHold = null;
   }
 }
 
@@ -416,4 +428,10 @@ export async function holdCashOnHand<T>(work: () => Promise<T>): Promise<T> {
 export async function depositCashOnHand(feature: string): Promise<any> {
   while (cashHold) await cashHold;
   return postAction('/actions/bank.php', { action: 'deposit', amount: 'ALL' }, { rejectionScope: feature });
+}
+
+/** Withdraws exactly `amount` from the bank, in the comma-formatted shape
+ *  every real withdrawal uses (`amount=2,460,000`). Returns the game's reply. */
+export async function withdrawCash(amount: number, feature: string): Promise<any> {
+  return postAction('/actions/bank.php', { action: 'withdraw', amount: amount.toLocaleString('en-US') }, { rejectionScope: feature });
 }

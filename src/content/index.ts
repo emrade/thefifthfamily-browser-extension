@@ -32,6 +32,7 @@ import { initInventoryAutoSell } from './features/inventory/autoSell';
 import { initCareerAutoPanel } from './features/careerAuto/panel';
 import { initCrimesAutoPanel } from './features/crimesAuto/panel';
 import { handleCapturedRequest as handleStatSources } from './features/statSources';
+import { handleCapturedRequest as handleBuyTargetCard, initItemMarketBuyTargets } from './features/itemMarket/buyTargetCard';
 
 // Each feature owns the paths it cares about and no-ops on everything else, so every
 // captured request is simply offered to all of them — see background/index.ts for the
@@ -46,6 +47,7 @@ const handlers = [
   handleInventoryQuickSell,
   handleRealEstateVaults,
   handleStatSources,
+  handleBuyTargetCard,
 ];
 
 // Bridge from the MAIN-world fetch/XHR hook (mainWorldHook.ts) — that script has no
@@ -152,6 +154,9 @@ if (!(window as unknown as Record<string, boolean>)[INSTALL_FLAG]) {
     }
     if (prefs.inventoryAutoSell) {
       initInventoryAutoSell();
+    }
+    if (prefs.itemMarketBuyTargets) {
+      initItemMarketBuyTargets();
     }
     if (prefs.garageBulkOps) {
       initGarageOverlay();

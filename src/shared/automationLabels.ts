@@ -16,4 +16,5 @@ export const AUTOMATION_FEATURE_LABELS: Record<AutomationQueueFeature, string> =
   'gold-run': 'Gold Run',
   'stats-refresh': 'Stats refresh',
   'pet-scan': 'Pet stats read',
+  'buy-targets': 'Buy Targets',
 };

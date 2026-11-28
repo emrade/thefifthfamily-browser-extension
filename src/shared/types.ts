@@ -762,7 +762,8 @@ export type AutomationQueueFeature =
   | 'achievements'
   | 'gold-run'
   | 'stats-refresh'
-  | 'pet-scan';
+  | 'pet-scan'
+  | 'buy-targets';
 
 export interface AutomationScheduleItem {
   feature: AutomationQueueFeature;
@@ -2046,4 +2047,126 @@ export interface GoldRunState {
   /** The query the game itself last used for its target list, minus `_t`. */
   hubQuery: string | null;
   log: GoldRunLogEntry[];
+}
+
+// --- Buy Targets (background/features/buyTargets, docs/buy-targets-plan.md) ---
+
+/** One item the player wants to buy: keep a buy order on top for it, never
+ *  above `maxPrice`, until `wanted` units have arrived. */
+export interface BuyTarget {
+  itemId: number;
+  name: string;
+  /** For display only, as the market sent them. */
+  image: string;
+  icon: string;
+  /** Total units to receive, counting everything already received. */
+  wanted: number;
+  /** Highest price per unit the order (or a listing buy) may pay. */
+  maxPrice: number;
+  /** While on top, drop to just above the next order only when that saves at
+   *  least this share of the current price. 5 = 5%. */
+  dropPct: number;
+  /** False = paused: its order (if any) is left in the game untouched. */
+  active: boolean;
+  createdAt: number;
+}
+
+export interface BuyTargetsConfig {
+  /** Master switch. Off by default. */
+  enabled: boolean;
+  /** Also buy listings at or below a target's max. Off by default. */
+  listingBuyerEnabled: boolean;
+  targets: BuyTarget[];
+}
+
+/** Where a target stands after its last check. */
+export type BuyTargetPhase =
+  | 'new' // not checked yet
+  | 'on-top' // our order is the highest
+  | 'priced-out' // the top order is above the max
+  | 'no-bank' // not enough in the bank to place the order
+  | 'below-floor' // the max is under half the 7-day price, the game won't take it
+  | 'done' // wanted reached
+  | 'paused'; // target paused by the player
+
+export interface BuyTargetState {
+  itemId: number;
+  /** Units received toward the target (order fills + listing buys). */
+  received: number;
+  /** Money spent on those units. */
+  spent: number;
+  /** The order this feature placed and manages, or null. */
+  orderId: number | null;
+  orderPrice: number;
+  orderQtyTotal: number;
+  /** Units the order still wants, as of the last check. */
+  orderRemaining: number;
+  orderExp: number;
+  phase: BuyTargetPhase;
+  /** Highest order that isn't ours, at the last check (0 = none). */
+  topOther: number;
+  /** Cheapest listing at the last check (0 = none). */
+  lowestListing: number;
+  /** 7-day price (`item.median`) at the last check. */
+  median: number;
+  /** Our order's place in the order book, 1 = top (0 = not listed). */
+  rank: number;
+  lastCheckAt: number;
+  /** Set once per priced-out stretch so the notification isn't repeated. */
+  pricedOutNotified: boolean;
+}
+
+export interface BuyTargetsStatus {
+  states: Record<string, BuyTargetState>;
+  lastCycleAt: number | null;
+  nextCheckAt: number | null;
+  pausedMessage: string | null;
+  pausedAt: number | null;
+}
+
+export type BuyTargetEventKind =
+  | 'order-placed'
+  | 'rebid-up'
+  | 'rebid-down'
+  | 'resized'
+  | 'order-cancelled'
+  | 'order-expired'
+  | 'fill'
+  | 'listing-buy'
+  | 'target-reached'
+  | 'priced-out'
+  | 'note';
+
+/** One line of the Buy Targets log (Dexie `buyTargetEvents`). */
+export interface BuyTargetEvent {
+  id?: number;
+  at: number;
+  itemId: number;
+  itemName: string;
+  kind: BuyTargetEventKind;
+  qty: number;
+  /** Price per unit (the new price for a re-bid). */
+  price: number;
+  /** Previous price for a re-bid. */
+  fromPrice: number;
+  /** Money moved: spent for a fill / listing buy. */
+  total: number;
+  /** 7-day price at the time, for "paid vs market". */
+  median: number;
+  note: string;
+}
+
+/** A listing seen at or below a target's max (Dexie `buyTargetListings`),
+ *  recorded whether or not the listing buyer is on. */
+export interface BuyTargetListingSighting {
+  listingId: number;
+  itemId: number;
+  itemName: string;
+  price: number;
+  /** Largest quantity seen on it. */
+  qty: number;
+  firstSeenAt: number;
+  lastSeenAt: number;
+  /** Units this feature bought from it. */
+  bought: number;
 }

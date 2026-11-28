@@ -34,6 +34,7 @@ export const SCHEDULED: Scheduled[] = [
   { feature: 'crimes-auto', alarms: [ALARM_NAMES.CRIMES_AUTO], isOn: async () => (await storage.getCrimesAutoConfig()).enabled },
   { feature: 'real-estate-auto', alarms: [ALARM_NAMES.REAL_ESTATE_AUTO], isOn: async () => (await storage.getRealEstateAutoConfig()).enabled },
   { feature: 'stock-market', alarms: [ALARM_NAMES.STOCK_MARKET_POLL], isOn: async () => (await storage.getPageFeaturePreferences()).stockMarketStatus },
+  { feature: 'buy-targets', alarms: [ALARM_NAMES.BUY_TARGETS], isOn: async () => (await storage.getBuyTargetsConfig()).enabled },
 ];
 
 const STATE_ORDER: Record<AutomationScheduleItem['state'], number> = { running: 0, waiting: 1, scheduled: 2, off: 3 };

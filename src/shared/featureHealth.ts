@@ -23,6 +23,7 @@ export const FEATURE_LABELS: Record<string, string> = {
   arena: 'Arena',
   realEstate: 'Real Estate',
   realEstateAuto: 'Real Estate Auto-Collect',
+  buyTargets: 'Buy Targets',
 };
 
 export interface FeatureHealth {
