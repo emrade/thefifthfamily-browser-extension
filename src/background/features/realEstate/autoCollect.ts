@@ -13,6 +13,7 @@ import { storage } from '@/shared/storage';
 import { recordStop } from '@/shared/stopLog';
 import { recordParseFailure, recordParseSuccess } from '@/shared/featureHealth';
 import { hoursSinceCollected } from '@/shared/realEstateVaults';
+import { isNetworkFailure } from '@/shared/requestLog/loggedFetch';
 import { SystemicActionError, blockedRecheckAt, depositCashOnHand, fetchLiveStatus, postAction } from '../../gameAction';
 import { handleMessage as handleVaultMessage, readLiveVaults } from './vaultReminder';
 import type { RealEstateAutoConfig, RealEstateAutoRun, RealEstateAutoStatus, RealEstateAutoTally, RealEstateVaultState } from '@/shared/types';
@@ -263,8 +264,12 @@ async function runCycleOnce(force: boolean): Promise<void> {
       return;
     }
     // No session yet (the game hasn't been opened since the browser started)
-    // or a dropped connection: ordinary, not a sign anything changed.
-    if ((err instanceof SystemicActionError && err.kind === 'auth') || err instanceof TypeError) {
+    // or no answer (a dropped connection, or a time-out while the computer
+    // sleeps): ordinary, not a sign anything changed. A time-out isn't a
+    // TypeError, so it used to fall through and pause ("The operation timed
+    // out.", 2026-11-24 05:37 UTC) and stayed off for days. A collect that
+    // did go through is safe to retry: its idempotency key is kept.
+    if ((err instanceof SystemicActionError && err.kind === 'auth') || isNetworkFailure(err)) {
       const why = err instanceof SystemicActionError ? 'No game session yet: open the game once.' : 'Network error.';
       blocked(`${why} Trying again shortly.`, Date.now() + REAL_ESTATE_AUTO_RETRY_MS);
       await persist();

@@ -222,8 +222,8 @@ async function runOffloadAll(count: number): Promise<any> {
  *  changed, so a caller (courierWatch's auto-dispatch) must not treat the two
  *  the same way. */
 /** The run's error line when the game didn't answer in time (see
- *  `REQUEST_TIMEOUT_MS`). The run ends there; courierWatch carries on from a
- *  fresh read of the page and pauses only after several in a row. */
+ *  `REQUEST_TIMEOUT_MS`). The run ends there; courierWatch tries again in a
+ *  minute from a fresh read of the page. */
 function timeoutMessage(what: string): string {
   return `${what}: no reply from the game within ${REQUEST_TIMEOUT_MS / 1000}s (connection problem?). The game may still have done it; the next check re-reads the page.`;
 }

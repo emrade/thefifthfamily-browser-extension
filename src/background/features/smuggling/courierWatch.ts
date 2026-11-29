@@ -5,7 +5,7 @@ import { storage } from '@/shared/storage';
 import { recordStop } from '@/shared/stopLog';
 import { getRoster } from '@/shared/petRoster';
 import { SystemicActionError, blockedRecheckAt, fetchLiveStatus } from '../../gameAction';
-import { REQUEST_TIMEOUT_MS, isRequestTimeout } from '@/shared/requestLog/loggedFetch';
+import { isRequestTimeout } from '@/shared/requestLog/loggedFetch';
 import { cancelShipment, fetchPanel, isDailyCapReached, runCourierBatch, runOffloadBatch } from './petCourier';
 import type { CourierAutoConfig, CourierRunSummary, CourierWatchSummary, FleetEntry, PendingCourierReturn, PetRosterEntry, SmugglingV2Snapshot } from '@/shared/types';
 
@@ -151,7 +151,6 @@ function watchConfigChanges(): void {
       void (async () => {
         const watchState = await storage.getCourierWatchState();
         await storage.setCourierWatchState({ ...watchState, lastCheckedAt: 0, lastProbeResult: null, pausedMessage: null, pausedAt: null });
-        consecutiveTimeouts = 0;
         chrome.alarms.create(ALARM_NAMES.SMUGGLING_DEST_POLL, { when: Date.now() + COURIER_AUTO_IMMEDIATE_CHECK_DELAY_MS });
         const pendingReturns = await storage.getPendingCourierReturns();
         if (pendingReturns.length > 0) {
@@ -289,29 +288,18 @@ async function findGameTabId(): Promise<number | undefined> {
   return tabs[0]?.id;
 }
 
-/** Requests in a row, across cycles, that the game didn't answer within
- *  `REQUEST_TIMEOUT_MS`. One is a blip on a bad connection: every cycle
- *  re-reads the page first, so the next one sees whatever the game actually
- *  did and carries on from there (no double collect or double send). This
- *  many in a row means the connection is down for longer, and auto-watch
- *  pauses instead of retrying indefinitely. Kept in memory: a restart of the
- *  extension starts the count over. */
-const MAX_CONSECUTIVE_TIMEOUTS = 3;
+/** A request the game didn't answer within 30s: try again
+ *  in a minute, never pause. Every cycle re-reads the page first, so a retry
+ *  sees whatever the game actually did and carries on from there (no double
+ *  collect or double send). This used to pause after 3 in a row, which a
+ *  sleeping computer causes every night: it wakes for a few seconds every
+ *  ~15 minutes, so a request started in one wake times out by the next.
+ *  Confirmed in the stop log: paused 25, 26, 27, 28 and 29 Nov 2026, each
+ *  between 02:34 and 05:51 UTC. Same rule as Crimes and Career Auto (see
+ *  `isNetworkFailure`). Returns `true` (the caller stops this cycle). */
 const TIMEOUT_RETRY_MS = 60_000;
-let consecutiveTimeouts = 0;
-
-/** Counts a timed-out cycle, and either retries in a minute or pauses.
- *  Returns `true` (the caller stops this cycle) either way. */
 async function noteTimeout(alarmName: string): Promise<boolean> {
-  consecutiveTimeouts++;
-  if (consecutiveTimeouts >= MAX_CONSECUTIVE_TIMEOUTS) {
-    consecutiveTimeouts = 0;
-    await disableAutoWatch(
-      `The game didn't reply ${MAX_CONSECUTIVE_TIMEOUTS} times in a row (${REQUEST_TIMEOUT_MS / 1000}s each), so pet couriers paused. This is usually a connection problem. Check that the game loads, then turn Background watch back on.`,
-    );
-    return true;
-  }
-  console.error(LOG_PREFIX, `courier watch: no reply from the game (${consecutiveTimeouts} in a row), retrying in ${TIMEOUT_RETRY_MS / 1000}s`);
+  console.warn(LOG_PREFIX, `courier watch: no reply from the game, retrying in ${TIMEOUT_RETRY_MS / 1000}s`);
   chrome.alarms.create(alarmName, { when: Date.now() + TIMEOUT_RETRY_MS });
   return true;
 }
@@ -356,9 +344,6 @@ async function disableAutoWatch(message: string): Promise<void> {
  */
 async function handleBatchStop(summary: CourierRunSummary, alarmName: string): Promise<boolean> {
   if (summary.stoppedReason === 'timed-out') return noteTimeout(alarmName);
-  // A run that got its answers back, even a refusal, ends a timeout streak.
-  // A skipped run (another one in progress) asked the game nothing.
-  if (!summary.notRun) consecutiveTimeouts = 0;
   if (summary.stoppedReason === 'status-blocked') {
     const freshStatus = await fetchLiveStatus();
     chrome.alarms.create(alarmName, { when: blockedRecheckAt(freshStatus, 60_000) });
