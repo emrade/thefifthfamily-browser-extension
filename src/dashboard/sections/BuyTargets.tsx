@@ -209,7 +209,7 @@ function Targets({ config, status, now }: { config: BuyTargetsConfig; status: Bu
               <tr>
                 <th>Item</th>
                 <th>Bought / wanted</th>
-                <th>Max each</th>
+                <th>Most you'll pay each</th>
                 <th>Lower if saves</th>
                 <th>Your order</th>
                 <th>Top other order</th>

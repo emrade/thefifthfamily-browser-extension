@@ -52,6 +52,7 @@ ${BRAND_BADGE_CSS}
   font-size: 16px; font-weight: 800; padding: 0 10px; outline: none; font-family: inherit;
 }
 .ff-bt-fields input:focus { border-color: rgba(212,175,55,.5); }
+.ff-bt-hint { font-size: .7rem; line-height: 1.4; margin: 0 0 6px; color: #8f8a7a; }
 .ff-bt-msg { font-size: .74rem; line-height: 1.45; margin: 0 0 8px; color: #a99f86; }
 .ff-bt-msg--warn { color: #f0b45a; }
 .ff-bt-actions { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -175,7 +176,12 @@ function cardHtml(item: ItemPage): string {
   if (t) {
     const phase = !t.active ? 'paused' : s?.phase ?? 'new';
     const received = s?.received ?? 0;
-    const order = s?.orderId ? `Your order <b>${money(s.orderPrice)}</b> × ${s.orderRemaining.toLocaleString('en-US')}${s.rank > 1 ? ` (#${s.rank} in the book)` : ''}` : 'No order in the game';
+    // The order's price and the ceiling side by side, so the two never read
+    // as the same number: the price moves, the ceiling is what was typed.
+    const place = s?.rank === 1 ? 'on top' : s && s.rank > 1 ? `#${s.rank} in the book` : 'not in the top orders';
+    const order = s?.orderId
+      ? `Your order <b>${money(s.orderPrice)}</b> × ${s.orderRemaining.toLocaleString('en-US')} (${place}) · most you'll pay <b>${money(t.maxPrice)}</b>`
+      : `No order in the game · most you'll pay <b>${money(t.maxPrice)}</b>`;
     statusHtml =
       `<div class="ff-bt-status">Bought <b>${received.toLocaleString('en-US')}</b> of <b>${t.wanted.toLocaleString('en-US')}</b>` +
       `${received ? ` for ${money(s!.spent)} (${money(s!.spent / received)} each)` : ''}<br>${order} · ${esc(PHASE_TEXT[phase])}${s?.lastCheckAt ? ` · checked ${ago(s.lastCheckAt)}` : ''}</div>`;
@@ -199,8 +205,9 @@ function cardHtml(item: ItemPage): string {
     statusHtml +
     `<div class="ff-bt-fields">` +
     `<label>Quantity wanted<input type="text" inputmode="numeric" data-ff-bt="wanted" value="${esc(wanted)}" placeholder="e.g. 100"></label>` +
-    `<label>Max price each<input type="text" inputmode="numeric" data-ff-bt="max" value="${esc(max)}"></label>` +
+    `<label>Most you'll pay each<input type="text" inputmode="numeric" data-ff-bt="max" value="${esc(max)}"></label>` +
     `</div>` +
+    `<p class="ff-bt-hint">You don't set the order's price: it sits at the top order + $1 and follows the market up to this, never higher.</p>` +
     `<p class="ff-bt-msg" data-ff-bt="msg">${
       t
         ? 'Changes apply at the next check, within a few seconds.'
