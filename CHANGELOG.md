@@ -9,6 +9,27 @@ rather than in a separate `chore: bump version` commit).
 To keep this current: add a new `## [x.y.z] - YYYY-MM-DD` section at the top
 whenever a version is bumped for release, listing what actually shipped.
 
+## [0.70.3] - 2026-11-29
+
+### Fixed
+- **Pet couriers switched off every night.** A sleeping computer wakes for a
+  few seconds about every 15 minutes, so a request started in one wake had no
+  reply by the next; after 3 of those in a row, Background watch paused itself
+  (25 to 29 Nov, each between 03:34 and 06:51 WAT). No reply now means "try
+  again in a minute", the same rule Crimes and Career Auto use since 0.62.0.
+  Each retry re-reads the smuggling page first, so a send or collect that did
+  go through isn't repeated, and a timed-out collect still banks the cash on
+  hand. A reply the extension doesn't recognise still pauses it.
+- **Real Estate auto-collect switched off after one slow reply.** Only a
+  dropped connection was treated as "try again"; a 30-second timeout paused it
+  ("The operation timed out.", 24 Nov 06:37 WAT) and it stayed off for days,
+  letting full vaults overflow (about $28M on 28 Nov alone). A timeout now
+  retries shortly; a collect that went through without a reply is safe to
+  retry, since its idempotency key is reused and the game pays once.
+
+After updating, turn Background watch and Real Estate auto-collect back on:
+both are still off from their last pause.
+
 ## [0.70.2] - 2026-11-29
 
 ### Changed
