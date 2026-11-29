@@ -9,6 +9,17 @@ rather than in a separate `chore: bump version` commit).
 To keep this current: add a new `## [x.y.z] - YYYY-MM-DD` section at the top
 whenever a version is bumped for release, listing what actually shipped.
 
+## [0.70.2] - 2026-11-29
+
+### Changed
+- **Buy Targets: clearer price ceiling.** The single price field looked like
+  the price the order is placed at, so "Priced out" was confusing. It's now
+  called "Most you'll pay each" (on the item card and the Dashboard), with a
+  line explaining that the order sits at the top order + $1 and follows the
+  market up to that, never higher. Once a target is saved, the card shows the
+  order's live price, its place in the book (on top, or #2, #3...) and your
+  ceiling side by side.
+
 ## [0.70.1] - 2026-11-29
 
 ### Fixed
